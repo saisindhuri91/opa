@@ -191,6 +191,12 @@ The following secrets are used by the GitHub Action workflows:
 | SLACK_NOTIFICATION_WEBHOOK | Slack webhook for sending notifications. Optional -- If not provided the notification steps are skipped.                                                        |
 | NETLIFY_BUILD_HOOK_URL     | URL to trigger Netlify (openpolicyagent.org) deploys after release. Optional -- If not provided the Netlify steps are skipped.                                  |
 
+### s390x
+
+s390x binaries are built on GitHub-hosted runners. s390x tests run on a
+self-hosted runner labeled `self-hosted`, `linux` and `s390x` with Docker and Go
+installed. s390x jobs never block PRs or releases.
+
 ### Periodic Workflows
 
 Some of the GitHub Action workflows are triggered on a schedule, and not included in the

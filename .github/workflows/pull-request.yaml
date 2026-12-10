@@ -120,6 +120,10 @@ jobs:
           run: ubuntu-24.04
           targets: ci-go-ci-build-linux ci-go-ci-build-linux-static
           arch: arm64
+        - os: linux
+          run: ubuntu-24.04
+          targets: ci-go-ci-build-linux ci-go-ci-build-linux-static
+          arch: s390x
         - os: windows
           run: ubuntu-24.04
           targets: ci-build-windows
@@ -183,6 +187,7 @@ jobs:
     runs-on: ${{ matrix.run }}
     needs: [generate, check-changes]
     if: ${{ needs.check-changes.outputs.go == 'true' }}
+    continue-on-error: ${{ matrix.os == 'linux-s390x' }}
     strategy:
       fail-fast: false
       matrix:
@@ -191,11 +196,18 @@ jobs:
           run: ubuntu-24.04
         - os: darwin
           run: macos-15
+        - os: linux-s390x
+          run: [self-hosted, linux, s390x]
     steps:
     - name: Check out code
       uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
+
+    - name: Build wasm builder
+      if: matrix.os == 'linux-s390x'
+      run: make -C wasm builder
+      timeout-minutes: 60
 
     - name: Install Go
       uses: actions/setup-go@v7.1.0
@@ -427,6 +439,7 @@ jobs:
     runs-on: ${{ matrix.run }}
     needs: [go-build, check-changes]
     if: ${{ needs.check-changes.outputs.go == 'true' }}
+    continue-on-error: ${{ matrix.arch == 's390x' }}
     strategy:
       matrix:
         include:
@@ -438,6 +451,15 @@ jobs:
           run: ubuntu-24.04
           exec: opa_linux_amd64_static
           arch: amd64
+          wasm: disabled
+        - os: linux
+          run: [self-hosted, linux, s390x]
+          exec: opa_linux_s390x
+          arch: s390x
+        - os: linux
+          run: [self-hosted, linux, s390x]
+          exec: opa_linux_s390x_static
+          arch: s390x
           wasm: disabled
         - os: darwin
           run: macos-15-intel
@@ -498,10 +520,11 @@ jobs:
     needs: [generate, check-changes]
     if: ${{ needs.check-changes.outputs.go == 'true' }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ contains(join(matrix.os), 's390x') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, [self-hosted, linux, s390x]]
         version: ["1.26.6"]
     steps:
     - uses: actions/checkout@v7.0.1

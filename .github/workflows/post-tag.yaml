@@ -55,6 +55,12 @@ jobs:
         env:
           GOARCH: arm64
 
+      - name: Build Linux s390x
+        run: make ci-go-ci-build-linux ci-go-ci-build-linux-static
+        timeout-minutes: 30
+        env:
+          GOARCH: s390x
+
       - name: Check binaries are not marked dirty
         run: |
           fail=0
