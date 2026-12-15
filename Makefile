@@ -49,6 +49,8 @@ BIN := opa_$(GOOS)_$(GOARCH)
 
 # Optional external configuration useful for forks of OPA
 DOCKER_IMAGE ?= openpolicyagent/opa
+DOCKER_BASE_IMAGE ?= chainguard/static:latest
+DOCKER_DEBUG_BASE_IMAGE ?= chainguard/busybox:latest
 S3_RELEASE_BUCKET ?= opa-releases
 FUZZ_TIME ?= 1h
 VERSION_CHECK_URL ?= #Default empty
@@ -394,19 +396,19 @@ image-quick: image-quick-$(GOARCH)
 image-quick-%: ensure-executable-bin
 	$(DOCKER) build \
 		-t $(DOCKER_IMAGE):$(VERSION) \
-		--build-arg BASE=chainguard/static:latest \
+		--build-arg BASE=$(DOCKER_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--platform linux/$* \
 		.
 	$(DOCKER) build \
 		-t $(DOCKER_IMAGE):$(VERSION)-debug \
-		--build-arg BASE=chainguard/busybox:latest \
+		--build-arg BASE=$(DOCKER_DEBUG_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--platform linux/$* \
 		.
 	$(DOCKER) build \
 		-t $(DOCKER_IMAGE):$(VERSION)-static \
-		--build-arg BASE=chainguard/static:latest \
+		--build-arg BASE=$(DOCKER_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--build-arg BIN_SUFFIX=_static \
 		--platform linux/$* \
@@ -414,7 +416,7 @@ image-quick-%: ensure-executable-bin
 
 	$(DOCKER) build \
 		-t $(DOCKER_IMAGE):$(VERSION)-static-debug \
-		--build-arg BASE=chainguard/busybox:latest \
+		--build-arg BASE=$(DOCKER_DEBUG_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--build-arg BIN_SUFFIX=_static \
 		--platform linux/$* \
@@ -425,7 +427,7 @@ image-quick-%: ensure-executable-bin
 push-manifest-list-%: ensure-executable-bin
 	$(DOCKER) buildx build \
 		--tag $(DOCKER_IMAGE):$* \
-		--build-arg BASE=chainguard/static:latest \
+		--build-arg BASE=$(DOCKER_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--platform $(DOCKER_PLATFORMS) \
 		--provenance=false \
@@ -433,7 +435,7 @@ push-manifest-list-%: ensure-executable-bin
 		.
 	$(DOCKER) buildx build \
 		--tag $(DOCKER_IMAGE):$*-debug \
-		--build-arg BASE=chainguard/busybox:latest \
+		--build-arg BASE=$(DOCKER_DEBUG_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--platform $(DOCKER_PLATFORMS) \
 		--provenance=false \
@@ -442,7 +444,7 @@ push-manifest-list-%: ensure-executable-bin
 
 	$(DOCKER) buildx build \
 		--tag $(DOCKER_IMAGE):$*-static \
-		--build-arg BASE=chainguard/static:latest \
+		--build-arg BASE=$(DOCKER_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--build-arg BIN_SUFFIX=_static \
 		--platform $(DOCKER_PLATFORMS) \
@@ -452,7 +454,7 @@ push-manifest-list-%: ensure-executable-bin
 
 	$(DOCKER) buildx build \
 		--tag $(DOCKER_IMAGE):$*-static-debug \
-		--build-arg BASE=chainguard/busybox:latest \
+		--build-arg BASE=$(DOCKER_DEBUG_BASE_IMAGE) \
 		--build-arg BIN_DIR=$(RELEASE_DIR) \
 		--build-arg BIN_SUFFIX=_static \
 		--platform $(DOCKER_PLATFORMS) \
