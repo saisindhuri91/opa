@@ -120,6 +120,10 @@ jobs:
           run: ubuntu-24.04
           targets: ci-go-ci-build-linux ci-go-ci-build-linux-static
           arch: arm64
+        - os: linux
+          run: ubuntu-24.04
+          targets: ci-go-ci-build-linux ci-go-ci-build-linux-static
+          arch: s390x
         - os: windows
           run: ubuntu-24.04
           targets: ci-build-windows
