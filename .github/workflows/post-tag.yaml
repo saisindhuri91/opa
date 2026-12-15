@@ -55,6 +55,12 @@ jobs:
         env:
           GOARCH: arm64
 
+      - name: Build Linux s390x
+        run: make ci-go-ci-build-linux ci-go-ci-build-linux-static
+        timeout-minutes: 30
+        env:
+          GOARCH: s390x
+
       - name: Check binaries are not marked dirty
         run: |
           fail=0
@@ -152,6 +158,15 @@ jobs:
           # Required for the GitHub CLI
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./build/github-release.sh --asset-dir=$(make release-dir) --tag=${TAG_NAME}
+
+      - name: Build and Deploy OPA Docker Images (s390x)
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }} # zizmor: ignore[secrets-outside-env]
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }} # zizmor: ignore[secrets-outside-env]
+          DOCKER_IMAGE: ${{ secrets.DOCKER_IMAGE }} # zizmor: ignore[secrets-outside-env]
+        if: ${{ env.DOCKER_USER && env.DOCKER_PASSWORD }}
+        continue-on-error: true
+        run: make push-image-s390x
 
   integrate-patch-release:
     name: Integrate Patch Release into main

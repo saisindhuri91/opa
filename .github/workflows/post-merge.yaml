@@ -119,6 +119,12 @@ jobs:
         env:
           GOARCH: arm64
 
+      - name: Build Linux s390x
+        run: make ci-go-ci-build-linux ci-go-ci-build-linux-static
+        timeout-minutes: 30
+        env:
+          GOARCH: s390x
+
       - name: Check working copy is clean
         # Anything untracked or modified here ends up as "-dirty" in the
         # build commit of the binaries built above.
@@ -222,6 +228,15 @@ jobs:
         # Only run if required secrets are provided
         if: ${{ env.DOCKER_USER && env.DOCKER_PASSWORD }}
         run: make deploy-ci
+
+      - name: Deploy OPA Edge Docker Tags (s390x)
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }} # zizmor: ignore[secrets-outside-env]
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }} # zizmor: ignore[secrets-outside-env]
+          DOCKER_IMAGE: ${{ secrets.DOCKER_IMAGE }} # zizmor: ignore[secrets-outside-env]
+        if: ${{ env.DOCKER_USER && env.DOCKER_PASSWORD }}
+        continue-on-error: true
+        run: make push-image-s390x push-manifest-list-edge-s390x
 
   deploy-wasm-builder:
     name: Deploy WASM Builder

@@ -51,6 +51,11 @@ BIN := opa_$(GOOS)_$(GOARCH)
 DOCKER_IMAGE ?= openpolicyagent/opa
 DOCKER_BASE_IMAGE ?= chainguard/static:latest
 DOCKER_DEBUG_BASE_IMAGE ?= chainguard/busybox:latest
+
+# Chainguard does not publish s390x images.
+%-s390x: DOCKER_BASE_IMAGE = gcr.io/distroless/static:latest
+%-s390x: DOCKER_DEBUG_BASE_IMAGE = gcr.io/distroless/static:debug
+%-s390x: DOCKER_PLATFORMS = linux/s390x
 S3_RELEASE_BUCKET ?= opa-releases
 FUZZ_TIME ?= 1h
 VERSION_CHECK_URL ?= #Default empty
@@ -490,6 +495,9 @@ push-wasm-builder-image: docker-login
 
 .PHONY: deploy-ci
 deploy-ci: push-image push-manifest-list-edge
+
+.PHONY: push-image-s390x
+push-image-s390x: docker-login push-manifest-list-$(VERSION)-s390x
 
 .PHONY: release-ci
 # Don't tag and push "latest" image tags if the version is a release candidate or a bugfix branch
