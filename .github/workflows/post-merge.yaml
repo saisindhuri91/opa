@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 's390x-*'
     tags-ignore:
       - dev
 
@@ -20,13 +21,14 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7.0.1
         with:
-          token: ${{ secrets.GH_PUSH_TOKEN }} # zizmor: ignore[secrets-outside-env] required to push to protected branch below
+          token: ${{ secrets.GH_PUSH_TOKEN || github.token }} # zizmor: ignore[secrets-outside-env] required to push to protected branch below
           persist-credentials: true
 
       - name: Generate
         run: make clean generate docs-generate-cli-docs
 
       - name: Commit & Push
+        if: github.repository == 'open-policy-agent/opa'
         shell: bash
         run: |
           # Commit any changes and push as needed.
