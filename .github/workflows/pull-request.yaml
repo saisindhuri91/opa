@@ -1,6 +1,10 @@
 name: PR Check
 
-on: [ pull_request ]
+on:
+  pull_request:
+  push:
+    branches:
+      - 's390x-*'
 
 # When a new revision is pushed to a PR, cancel all in-progress CI runs for that
 # PR. See https://docs.github.com/en/actions/using-jobs/using-concurrency
@@ -295,7 +299,7 @@ jobs:
     name: Proto Lint and Breaking
     runs-on: ubuntu-24.04
     needs: check-changes
-    if: ${{ needs.check-changes.outputs.proto == 'true' }}
+    if: ${{ needs.check-changes.outputs.proto == 'true' && github.event_name == 'pull_request' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -428,7 +432,7 @@ jobs:
     name: docker image smoke test
     runs-on: ubuntu-24.04
     needs: [go-build, check-changes]
-    if: ${{ needs.check-changes.outputs.go == 'true' }}
+    if: ${{ !cancelled() && needs.check-changes.outputs.go == 'true' }}
     steps:
     - name: Check out code
       uses: actions/checkout@v7.0.1
@@ -464,7 +468,7 @@ jobs:
   smoke-test-binaries:
     runs-on: ${{ matrix.run }}
     needs: [go-build, check-changes]
-    if: ${{ needs.check-changes.outputs.go == 'true' }}
+    if: ${{ !cancelled() && needs.check-changes.outputs.go == 'true' }}
     continue-on-error: ${{ matrix.arch == 's390x' }}
     strategy:
       matrix:
@@ -601,6 +605,7 @@ jobs:
       run: ./build/run-rego-tests.sh
 
     - name: Run file policy checks on changed files
+      if: github.event_name == 'pull_request'
       run: |
         build/gen-checks-input.sh "$EVENT_NAME" "$PR_NUMBER" checks_input.json
         opa eval --bundle build/policy --format values --input checks_input.json --fail-defined 'data.files.deny[message]'
