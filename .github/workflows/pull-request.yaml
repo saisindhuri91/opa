@@ -193,6 +193,7 @@ jobs:
     runs-on: ${{ matrix.run }}
     needs: [generate, check-changes]
     if: ${{ needs.check-changes.outputs.go == 'true' }}
+    continue-on-error: ${{ matrix.os == 'linux-s390x' }}
     strategy:
       fail-fast: false
       matrix:
@@ -201,11 +202,24 @@ jobs:
           run: ubuntu-24.04
         - os: darwin
           run: macos-15
+        - os: linux-s390x
+          run: [self-hosted, linux, s390x]
+          # mysql and sqlserver images are not published for s390x.
+          e2e_flags: GOFLAGS="-buildmode=exe -skip=TestCompileHappyPathE2E/(mysql|sqlserver)"
     steps:
+    - name: Clean workspace (s390x)
+      if: matrix.os == 'linux-s390x'
+      run: sudo rm -rf "$GITHUB_WORKSPACE"/* "$GITHUB_WORKSPACE"/.[!.]*
+
     - name: Check out code
       uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
+
+    - name: Build wasm builder
+      if: matrix.os == 'linux-s390x'
+      run: make -C wasm builder
+      timeout-minutes: 60
 
     - name: Install Go
       uses: actions/setup-go@v7.1.0
@@ -228,7 +242,7 @@ jobs:
       timeout-minutes: 30
 
     - name: E2E Test Golang
-      run: make e2e
+      run: make e2e ${{ matrix.e2e_flags }}
 
   go-lint:
     name: Go Lint
@@ -446,6 +460,7 @@ jobs:
     runs-on: ${{ matrix.run }}
     needs: [go-build, check-changes]
     if: ${{ needs.check-changes.outputs.go == 'true' }}
+    continue-on-error: ${{ matrix.arch == 's390x' }}
     strategy:
       matrix:
         include:
@@ -457,6 +472,15 @@ jobs:
           run: ubuntu-24.04
           exec: opa_linux_amd64_static
           arch: amd64
+          wasm: disabled
+        - os: linux
+          run: [self-hosted, linux, s390x]
+          exec: opa_linux_s390x
+          arch: s390x
+        - os: linux
+          run: [self-hosted, linux, s390x]
+          exec: opa_linux_s390x_static
+          arch: s390x
           wasm: disabled
         - os: darwin
           run: macos-15-intel
@@ -477,6 +501,10 @@ jobs:
           arch: arm64
 
     steps:
+    - name: Clean workspace (s390x)
+      if: matrix.arch == 's390x'
+      run: sudo rm -rf "$GITHUB_WORKSPACE"/* "$GITHUB_WORKSPACE"/.[!.]*
+
     - name: Check out code
       uses: actions/checkout@v7.0.1
       with:
@@ -517,12 +545,16 @@ jobs:
     needs: [generate, check-changes]
     if: ${{ needs.check-changes.outputs.go == 'true' }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ contains(join(matrix.os), 's390x') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, [self-hosted, linux, s390x]]
         version: ["1.26.6"]
     steps:
+    - name: Clean workspace (s390x)
+      if: contains(join(matrix.os), 's390x')
+      run: sudo rm -rf "$GITHUB_WORKSPACE"/* "$GITHUB_WORKSPACE"/.[!.]*
     - uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
